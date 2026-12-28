@@ -1,6 +1,6 @@
 import { carrinho, pedidos } from "./data";
-import { buscarCliente } from "./clientes";
-import { buscarProduto } from "./produtos";
+import { buscarCliente } from "./clients";
+import { buscarProduto } from "./products";
 import { ItemPedido, Pedido } from "./types";
 import { formatarMoeda } from "./utils";
 

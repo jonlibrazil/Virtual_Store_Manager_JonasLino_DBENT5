@@ -1,9 +1,9 @@
-import { listarClientes, buscarCliente, cadastrarCliente } from "./clientes";
-import { listarProdutos, buscarProduto, cadastrarProduto, buscarProdutosPorNome, filtrarPorCategoria, atualizarProduto, removerProduto } from "./produtos";
+import { listarClientes, buscarCliente, cadastrarCliente } from "./clients";
+import { listarProdutos, buscarProduto, cadastrarProduto, buscarProdutosPorNome, filtrarPorCategoria, atualizarProduto, removerProduto } from "./products";
 import { adicionarAoCarrinho, listarCarrinho, removerDoCarrinho, alterarQuantidade } from "./carrinho";
 import { formatarMoeda } from "./utils";
 import { carrinho, pedidos } from "./data";
-import { finalizarPedido, listarPedidos, listarPedidosDoCliente } from "./pedidos";
+import { finalizarPedido, listarPedidos, listarPedidosDoCliente } from "./orders";
 import { relatorioProdutosVendidos, relatorioVendas } from "./relatorios";
 import { pool } from "./database";
 
