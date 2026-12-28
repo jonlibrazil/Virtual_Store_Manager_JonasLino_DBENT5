@@ -1,5 +1,5 @@
 import { pedidos } from "./data";
-import { buscarProduto } from "./produtos";
+import { buscarProduto } from "./products";
 import { ItemCarrinho } from "./types";
 import { formatarMoeda } from "./utils";
 

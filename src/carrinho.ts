@@ -1,5 +1,5 @@
 import { carrinho } from "./data";
-import { buscarProduto } from "./produtos";
+import { buscarProduto } from "./products";
 import { formatarMoeda } from "./utils";
 
 export function adicionarAoCarrinho (idProduto: number, quantidade: number): boolean{

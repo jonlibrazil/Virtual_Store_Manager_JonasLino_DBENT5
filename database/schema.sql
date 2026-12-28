@@ -18,7 +18,6 @@ CREATE TABLE product (
     price NUMERIC(10,2) NOT NULL CHECK (price > 0)
 );
 
-
 CREATE TABLE inventory (
     product_id INTEGER PRIMARY KEY REFERENCES product(product_id),
     quantity INTEGER NOT NULL DEFAULT 0 CHECK (quantity >= 0)
