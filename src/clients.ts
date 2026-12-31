@@ -1,47 +1,89 @@
-import { clientes } from "./data";
-import { Cliente } from "./types";
+import { pool, getErrorMessage } from "./database";
+import { Client, ClientRecord } from "./types";
 
-export function listarClientes(): void {
-    for (const cliente of clientes) {
-        console.log(
-             `${cliente.id} - ${cliente.nome} | ` +  
-             `Email: ${cliente.email}`
-            )
+export async function createClient(name: string, email: string): Promise<number | undefined> {
+    try {
+        const client = new Client(name, email); // validates before touching the database
+        const result = await pool.query<{ client_id: number }>(
+            "INSERT INTO client (name, email) VALUES ($1, $2) RETURNING client_id",
+            [client.name.trim(), client.email.trim().toLowerCase()]
+        );
+
+        const newId = result.rows[0].client_id;
+        console.log(`Client created with id ${newId}`);
+        return newId;
+    } catch (error) {
+        console.log(`Could not create client: ${getErrorMessage(error)}`);
+        return undefined;
+    }
+}
+
+export async function listClients(): Promise<void> {
+    try {
+        const result = await pool.query<ClientRecord>(
+            "SELECT client_id, name, email FROM client ORDER BY client_id"
+        );
+
+        if (result.rows.length === 0) {
+            console.log("No clients registered.");
+            return;
         }
-};
 
-export function buscarCliente(codigo: number): Cliente | undefined {
-    return clientes.find(cliente => cliente.id === codigo);
-};
+        for (const row of result.rows) {
+            console.log(`${row.client_id} - ${row.name} | Email: ${row.email}`);
+        }
+    } catch (error) {
+        console.log(`Could not list clients: ${getErrorMessage(error)}`);
+    }
+}
 
-export function cadastrarCliente(cliente: Cliente): boolean {
-    const existente = buscarCliente(cliente.id);
+export async function findClientById(id: number): Promise<ClientRecord | undefined> {
+    try {
+        const result = await pool.query<ClientRecord>(
+            "SELECT client_id, name, email FROM client WHERE client_id = $1",
+            [id]
+        );
+        return result.rows[0];
+    } catch (error) {
+        console.log(`Could not find client: ${getErrorMessage(error)}`);
+        return undefined;
+    }
+}
 
-    if (existente !== undefined) {
-        console.log("Cliente já existe.");
-        return false;
-    };
+export async function updateClient(id: number, name: string, email: string): Promise<boolean> {
+    try {
+        const client = new Client(name, email);
+        const result = await pool.query(
+            "UPDATE client SET name = $1, email = $2 WHERE client_id = $3",
+            [client.name.trim(), client.email.trim().toLowerCase(), id]
+        );
 
-    if (cliente.nome.trim() === "") {
-        console.log("Preencha o nome do cliente.");
-        return false;
-    };
+        if (result.rowCount === 0) {
+            console.log("Client not found");
+            return false;
+        }
 
-    if (cliente.email.trim() === "") {
-        console.log("Preencha o Email do cliente.");
-        return false;
-    };
-
-    const emailJaExiste = clientes.some(
-        emailDuplicado => emailDuplicado.email.toLowerCase() === cliente.email.toLowerCase()
-    );
-
-    if (emailJaExiste) {
-        console.log("Esse e-mail já está cadastrado.");
+        console.log("Client updated");
+        return true;
+    } catch (error) {
+        console.log(`Could not update client: ${getErrorMessage(error)}`);
         return false;
     }
+}
 
-    clientes.push(cliente);
-    console.log("O cliente foi adicionado");
-    return true;
-};
+export async function deleteClient(id: number): Promise<boolean> {
+    try {
+        const result = await pool.query("DELETE FROM client WHERE client_id = $1", [id]);
+
+        if (result.rowCount === 0) {
+            console.log("Client not found");
+            return false;
+        }
+
+        console.log("Client removed");
+        return true;
+    } catch (error) {
+        console.log(`Could not remove client: ${getErrorMessage(error)}`);
+        return false;
+    }
+}
