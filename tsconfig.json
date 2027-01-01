@@ -7,7 +7,6 @@
     "rootDir": "./src",
     "types": ["node"], // <- novo TS 6 obrigatório
     "strict": true,
-    "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,

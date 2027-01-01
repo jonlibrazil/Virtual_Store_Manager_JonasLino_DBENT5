@@ -4,6 +4,7 @@
   "description": "",
   "scripts": {
     "build": "tsc",
+    "dev": "ts-node src/main.ts",
     "start": "node dist/main.js"
   },
   "devDependencies": {

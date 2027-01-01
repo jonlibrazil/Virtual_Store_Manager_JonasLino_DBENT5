@@ -1,6 +1,7 @@
 import 'dotenv/config'
 import { createClient, listClients, findClientById, updateClient, deleteClient } from "./clients";
-// import { listarProdutos, buscarProduto, cadastrarProduto, buscarProdutosPorNome, filtrarPorCategoria, atualizarProduto, removerProduto } from "./products";
+import { createProduct, listProducts, findProductById, updateProduct, deleteProduct } from "./products";
+import { getStock, addStock, removeStock, listInventory } from './inventory';
 // import { adicionarAoCarrinho, listarCarrinho, removerDoCarrinho, alterarQuantidade } from "./carrinho";
 import { formatarMoeda } from "./utils";
 import { Client } from "./types";
@@ -13,28 +14,80 @@ import { pool, getErrorMessage } from "./database";
 console.log("\n\n === BEM VINDO AO ECOMMERCE DIGITAL ===");
 
 
+// async function main(): Promise<void> {
+//     console.log("1. Entrou na main!");
+//     try {
+//         const id = await createClient("Maria", "maria123@outlook.com");
+//         await createClient("Maria 2", "MARIA123@outlook.com");   
+//         await createClient("   ", "lili.com");                 
+//         await listClients();
+
+//         if (id !== undefined) {
+//             console.log(await findClientById(id));
+//             await updateClient(id, "Maria Silva", "maria123@outlook.com");
+//         }
+//         console.log(await findClientById(22));              
+//         await updateClient(22, "God", "god@.com");       
+//         await deleteClient(22);                              
+
+//         // if (id !== undefined) {
+//         //     await deleteClient(id);             // PARA APAGAR TODOS NOVAMENTE
+//         // }
+//         await listClients();
+//     } catch (error) {
+//         console.error("Erro que travou a main", error);
+//     } finally {
+//         await pool.end();
+//     }
+// }
+
+// async function main(): Promise<void> {
+//     try {
+//         const id = await createProduct("Keyboard", 150);
+//         await createProduct("Mouse", 120);
+//         await createProduct("Bad Price", -5);        // rejected by the class
+//         await createProduct("   ", 10);              // rejected by the class
+//         await createProduct("Free", 0);              // rejected by the class
+//         await listProducts();
+
+//         if (id !== undefined) {
+//             console.log(await findProductById(id));  // price comes as text: "150.00"
+//             await updateProduct(id, "Mechanical Keyboard", 200);
+//             await updateProduct(id, "Mechanical Keyboard", -1);   // rejected
+//         }
+//         console.log(await findProductById(22));   // undefined
+//         await updateProduct(22, "Blueberry", 10);     // not found
+//         await deleteProduct(22);                  // not found
+
+//         if (id !== undefined) {
+//             await deleteProduct(id);                 // ok (never sold)
+//         }
+//         await listProducts();
+//     } finally {
+//         await pool.end();
+//     }
+// }
+
 async function main(): Promise<void> {
-    console.log("1. Entrou na main!");
     try {
-        const id = await createClient("Maria", "maria123@outlook.com");
-        await createClient("Maria 2", "MARIA123@outlook.com");   
-        await createClient("   ", "lili.com");                 
-        await listClients();
+        const id = await createProduct("Headset", 320);
+        if (id === undefined) return;
 
-        if (id !== undefined) {
-            console.log(await findClientById(id));
-            await updateClient(id, "Maria Silva", "maria123@outlook.com");
-        }
-        console.log(await findClientById(22));              
-        await updateClient(22, "God", "god@.com");       
-        await deleteClient(22);                              
+        console.log("Stock:", await getStock(id));          // 0
+        await addStock(id, 10);
+        await removeStock(id, 3);
+        console.log("Stock:", await getStock(id));          // 7
 
-        // if (id !== undefined) {
-        //     await deleteClient(id);             // PARA APAGAR TODOS NOVAMENTE
-        // }
-        await listClients();
-    } catch (error) {
-        console.error("Erro que travou a main", error);
+        await removeStock(id, 50);                          // not enough stock
+        await addStock(id, -5);                             // invalid quantity
+        await addStock(id, 2.5);                            // invalid quantity
+        await removeStock(22, 1);                        // product not found
+        await addStock(22, 1);                           // product not found
+        console.log("Stock:", await getStock(id));          // still 7
+
+        // await removeStock(id, 7);                           // exactly all of it: allowed
+        console.log("Stock:", await getStock(id));          // 0
+        await listInventory();
     } finally {
         await pool.end();
     }

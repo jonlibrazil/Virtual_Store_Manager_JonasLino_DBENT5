@@ -91,3 +91,15 @@ export interface ClientRecord {
     name: string;
     email: string;
 }
+
+export interface ProductRecord {
+    product_id: number;
+    name: string;
+    price: string;     
+}
+
+export interface InventoryRow {
+    product_id: number;
+    name: string;
+    quantity: number;
+}

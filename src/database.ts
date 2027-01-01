@@ -26,5 +26,8 @@ export function getErrorMessage(error: unknown): string {
     if (error instanceof Error) {
         return error.message;
     }
+    if (dbError.code === "23514") {
+        return "value rejected by a database rule (for example, negative stock)";
+    }
     return "unknown error";
 }

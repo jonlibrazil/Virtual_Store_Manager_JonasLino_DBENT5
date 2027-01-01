@@ -1,107 +1,121 @@
-// import { produtos, pedidos } from "./data";
-import { Product, Categoria } from "./types";
-import { formatarMoeda } from "./utils";
+import { pool, getErrorMessage } from "./database";
+import { Product, ProductRecord } from "./types";
+import { formatCurrency } from "./utils";
 
-// export function listarProdutos(): void {
-//     for (const produto of produtos) {
-//         console.log(
-//             `${produto.id} - ${produto.nome} | ` + 
-//             `${formatarMoeda(produto.preco)} | ` + 
-//             `Estoque: ${produto.estoque}`
-//         )
-//     }
-// };
+export async function createProduct(name: string, price: number): Promise<number | undefined> {
+    const connection = await pool.connect();
 
-// export function buscarProduto(codigo: number): Product | undefined {
-//     return produtos.find(produto => produto.id === codigo);
-// };
+    try {
+        const product = new Product(name, price); // validates before touching the database
 
-// export function cadastrarProduto(produto: Product): boolean {
-//     const existente = buscarProduto(produto.id);
+        await connection.query("BEGIN");
 
-//     if (existente !== undefined) {
-//         console.log("Esse produto já existe");
-//         return false;
-//     };
+        const result = await connection.query<{ product_id: number }>(
+            "INSERT INTO product (name, price) VALUES ($1, $2) RETURNING product_id",
+            [product.name.trim(), product.price]
+        );
+        const newId = result.rows[0].product_id;
 
-//     if (produto.nome.trim() === "") {
-//         console.log("Preencha o nome do produto. \n");
-//         return false;
-//     };
+        // every product starts with an inventory row at zero
+        await connection.query(
+            "INSERT INTO inventory (product_id, quantity) VALUES ($1, 0)",
+            [newId]
+        );
 
-//     if (produto.preco <= 0) {
-//         console.log("Preço deve ser maior que zero.");
-//         return false;
-//     };
+        await connection.query("COMMIT");
+        console.log(`Product created with id ${newId}`);
+        return newId;
+    } catch (error) {
+        await connection.query("ROLLBACK");
+        console.log(`Could not create product: ${getErrorMessage(error)}`);
+        return undefined;
+    } finally {
+        connection.release();
+    }
+}
 
-//     if (produto.estoque < 0) {
-//         console.log("Estoque não pode ser negativo.");
-//         return false;
-//     };
+export async function listProducts(): Promise<void> {
+    try {
+        const result = await pool.query<ProductRecord>(
+            "SELECT product_id, name, price FROM product ORDER BY product_id"
+        );
 
-//     produtos.push(produto);
-//     console.log("Seu produto foi adicionado.");
-//     return true;
-// };
+        if (result.rows.length === 0) {
+            console.log("No products registered.");
+            return;
+        }
 
-// export function buscarProdutosPorNome(trecho: string): Product[] {
-//     return produtos.filter(produto => produto.nome.toLowerCase().includes(trecho.toLowerCase()));
-// };
+        for (const row of result.rows) {
+            console.log(`${row.product_id} - ${row.name} | ${formatCurrency(row.price)}`);
+        }
+    } catch (error) {
+        console.log(`Could not list products: ${getErrorMessage(error)}`);
+    }
+}
 
-// export function filtrarPorCategoria(categoria: Categoria): Product[] {
-//     return produtos.filter(produto => produto.categoria === categoria);
-// };
+export async function findProductById(id: number): Promise<ProductRecord | undefined> {
+    try {
+        const result = await pool.query<ProductRecord>(
+            "SELECT product_id, name, price FROM product WHERE product_id = $1",
+            [id]
+        );
+        return result.rows[0];
+    } catch (error) {
+        console.log(`Could not find product: ${getErrorMessage(error)}`);
+        return undefined;
+    }
+}
 
-// export function atualizarProduto(produtoAtualizado: Product): boolean {
-//     const produto = buscarProduto(produtoAtualizado.id);
+export async function updateProduct(id: number, name: string, price: number): Promise<boolean> {
+    try {
+        const product = new Product(name, price);
+        const result = await pool.query(
+            "UPDATE product SET name = $1, price = $2 WHERE product_id = $3",
+            [product.name.trim(), product.price, id]
+        );
 
-//     if (produto === undefined) {
-//         console.log("Produto não encontrado");
-//         return false;
-//     };
+        if (result.rowCount === 0) {
+            console.log("Product not found");
+            return false;
+        }
 
-//     if (produtoAtualizado.nome.trim() === "") {
-//         console.log("Preencha o nome do produto. \n");
-//         return false;
-//     };
+        console.log("Product updated");
+        return true;
+    } catch (error) {
+        console.log(`Could not update product: ${getErrorMessage(error)}`);
+        return false;
+    }
+}
 
-//     if (produtoAtualizado.preco <= 0) {
-//         console.log("Preço deve ser maior que zero.");
-//         return false;
-//     };
+export async function deleteProduct(id: number): Promise<boolean> {
+    const connection = await pool.connect();
 
-//     if (produtoAtualizado.estoque < 0) {
-//         console.log("Estoque não pode ser negativo.");
-//         return false;
-//     };
+    try {
+        await connection.query("BEGIN");
 
-//     produto.nome = produtoAtualizado.nome;
-//     produto.preco = produtoAtualizado.preco;
-//     produto.estoque = produtoAtualizado.estoque;
-//     produto.categoria = produtoAtualizado.categoria;
+        // the inventory row must go first, because it references the product
+        await connection.query("DELETE FROM inventory WHERE product_id = $1", [id]);
+        const result = await connection.query("DELETE FROM product WHERE product_id = $1", [id]);
 
-//     console.log("Produto atualizado");
-//     return true;
-// };
+        if (result.rowCount === 0) {
+            await connection.query("ROLLBACK");
+            console.log("Product not found");
+            return false;
+        }
 
-// export function removerProduto(id: number): boolean {
-//     const indice = produtos.findIndex(produto => produto.id === id);
+        await connection.query("COMMIT");
+        console.log("Product removed");
+        return true;
+    } catch (error) {
+        await connection.query("ROLLBACK");
 
-//     if (indice === -1) {
-//         console.log("Produto não encontrado.");
-//         return false;
-//     };
-
-//     const jaFoiVendido = pedidos.some(pedido => 
-//         pedido.itens.some(item => item.idProduto === id)
-//     );
-
-//     if (jaFoiVendido) {
-//         console.log("Produto já foi vendido, não pode ser removido.");
-//         return false;
-//     }
-    
-//     produtos.splice(indice, 1);
-//     console.log("Produto removido");
-//     return true;
-// };
+        if ((error as { code?: string }).code === "23503") {
+            console.log("Could not remove product: it is part of existing orders");
+        } else {
+            console.log(`Could not remove product: ${getErrorMessage(error)}`);
+        }
+        return false;
+    } finally {
+        connection.release();
+    }
+}
